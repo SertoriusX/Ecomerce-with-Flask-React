@@ -42,9 +42,9 @@ import json
 from werkzeug.utils import secure_filename
 import stripe
 
-stripe.api_key = "sk_test_510YG51Kj5zWaz2WJjUaUF1xXI6IPf0HKHHXmn2Fur2Q2GyqTlt1L0Lg5q4eQx8N5ICjBmGEOzdRJAAa5sXXuFnh800cpOehxbc"
+stripe.api_key = ""
 GOOGLE_CLIENT_ID = (
-    "523156746392-7uj411co447enaikhc1lp82o762oa6cb.apps.googleusercontent.com"
+    ""
 )
 
 
