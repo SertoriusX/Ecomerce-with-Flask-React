@@ -19,7 +19,7 @@ import AdminSeeUser from "./pages/AdminSeeUser.jsx";
 import EditProduct from "./components/customer/EditProduct.jsx";
 import ProductList from "./pages/ProductList.jsx";
 const GOOGLE_CLIENT_ID =
-  "523156746392-7uj411co447enaikhc1lp82o762oa6cb.apps.googleusercontent.com";
+  "";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
