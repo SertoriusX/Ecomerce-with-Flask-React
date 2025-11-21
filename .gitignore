@@ -1,10 +1,13 @@
-# Python cache
+# Python caches
 __pycache__/
 *.pyc
 
 # Node modules
 my-app/node_modules/
 
-# Flask environment 
+# React build folder (if you build locally)
+my-app/build/
+
+# Flask env / instance
 instance/
 *.sqlite3
