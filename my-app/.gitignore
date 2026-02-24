@@ -1,22 +1,48 @@
-logs
+# --- Python / Flask ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+instance/
+.env
+venv/
+env/
+*.db
+*.sqlite
+
+# Flask migrations
+migrations/versions/__pycache__/
+migrations/versions/*.pyc
+migrations/versions/*.pyo
+
+# --- Node / React ---
+node_modules/
+build/
+dist/
+.npm/
+
+# React environment files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# --- Logs ---
 *.log
+logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-.vscode/*
-!.vscode/extensions.json
-.idea
+# --- OS / Editor ---
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# --- Cache ---
+.cache/
+coverage/
+.
