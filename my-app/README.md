@@ -1,16 +1,92 @@
-# React + Vite
+🛒 E-Commerce Web Application
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack E-Commerce web application built with Flask (Backend) and React (Frontend).
+This project was developed to practice building a real-world e-commerce platform with authentication, role management, product stock control, shopping features, and secure online payments.
 
-Currently, two official plugins are available:
+📌 Project Overview
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+This application allows users to browse products, manage their shopping cart and wishlist, and securely complete purchases. It includes a role-based system where administrators can manage users and products.
 
-## React Compiler
+The platform integrates secure payments using Stripe and authentication with Google OAuth.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+🚀 Features
+🔐 Authentication & Role Management
 
-## Expanding the ESLint configuration
+User registration and login system
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Google OAuth login
+
+JWT-based authentication
+
+Role-based access control:
+
+Admin
+
+Customer
+
+Normal User
+
+Admin can update user roles
+
+📦 Product & Stock Management
+
+Create, update, and delete products
+
+Product fields:
+
+Name
+
+Description
+
+Price
+
+Stock quantity
+
+Automatic stock status (In Stock / Out of Stock)
+
+Prevent checkout when product is out of stock
+
+🛍️ Shopping Experience
+
+Add/remove items from shopping cart
+
+Wishlist feature
+
+Real-time cart updates
+
+Order validation before payment
+
+💳 Secure Payment Integration
+
+Stripe Checkout session
+
+Secure payment processing
+
+Order confirmation after successful payment
+
+🛠️ Tech Stack
+Frontend
+
+React
+
+Axios
+
+React Router
+
+Context API / State Management
+
+Backend
+
+Flask
+
+Flask RESTful API
+
+JWT Authentication
+
+SQL Database (e.g., PostgreSQL / SQLite)
+
+Integrations
+
+Stripe API
+
+Google OAuth

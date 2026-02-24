@@ -36,30 +36,28 @@ from .models import (
 )
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
-from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
+from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required,create_refresh_token
 import os
 import json
 from werkzeug.utils import secure_filename
 import stripe
 
+stripe.api_key = "sk_test_51OYG51Kj5zWaz2WJlvffvMYWtUSxBlKfb89BpKhjs3GaXOZVg8en1SRrBISDyXpgsCd3qxuZHl2ECZzjFdvK9qyG00AGfGT6hc"
+GOOGLE_CLIENT_ID = (
+    "523156746392-7uj411co447enaikhc1lp82o762oa6cb.apps.googleusercontent.com"
+)
 
-
-
-@app.route("/uploads/<filename>")
+@app.route('/uploads/<filename>')
 def uploaded_file(filename):
-    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
 
 
 def save_image(image_file):
-    upload_folder = current_app.config.get("UPLOAD_FOLDER", "uploads")
-    os.makedirs(upload_folder, exist_ok=True)
-
     filename = secure_filename(image_file.filename)
-    filepath = os.path.join(upload_folder, filename)
+    filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     image_file.save(filepath)
     return filename
-
-
 @app.route("/admin/users", methods=["GET"])
 @jwt_required()
 def get_all_users():
@@ -95,7 +93,7 @@ def update_user_role(id):
     data = request.get_json()
     new_role = data.get("role")
 
-    valid_roles = {"admin", "customer", "user"}  # define valid roles here
+    valid_roles = {"admin", "customer", "user"}  
 
     if not new_role:
         return jsonify({"msg": "Role is required"}), 400
@@ -135,12 +133,10 @@ def google_login():
     try:
         data = request.get_json()
 
-        # Validate token
         token = data.get("token")
         if not token:
             return jsonify({"msg": "Token missing"}), 400
 
-        # Verify Google token
         try:
             idinfo = id_token.verify_oauth2_token(
                 token, google_requests.Request(), GOOGLE_CLIENT_ID
@@ -148,31 +144,27 @@ def google_login():
         except ValueError:
             return jsonify({"msg": "Invalid Google token ❌"}), 401
 
-        # Extract Google profile info
         email = idinfo.get("email")
         username = idinfo.get("name") or email.split("@")[0]
 
-        # Check if user exists
         user = User.query.filter_by(email=email).first()
 
-        # Create new user if not exists
         if not user:
             dummy_password = bcrypt.generate_password_hash(secrets.token_urlsafe(16))
             user = User(
                 username=username,
                 email=email,
                 password=dummy_password,
-                role="user",  # default role
+                role="user", 
             )
             db.session.add(user)
             db.session.commit()
 
-        # Create JWT
         access_token = create_access_token(
             identity=user.id,
             additional_claims={
                 "username": user.username,
-                "role": user.role,  # 🔥 role included here
+                "role": user.role, 
             },
         )
 
@@ -206,15 +198,12 @@ def register():
 
     hash_password = bcrypt.generate_password_hash(password).decode("utf-8")
 
-    # Username exists
     if User.query.filter_by(username=username).first():
         return jsonify({"msg": "This username already exists"}), 400
 
-    # Email exists
     if User.query.filter_by(email=email).first():
         return jsonify({"msg": "This email already exists"}), 400
 
-    # Create new user
     new_user = User(username=username, email=email, password=hash_password, role="user")
     db.session.add(new_user)
     db.session.commit()
@@ -234,7 +223,9 @@ def login():
     if not user and bcrypt.check_password_hash(user.password, password):
         return jsonify({"msg": "Something went wrong with your login"})
     access_token = create_access_token(identity=user.id)
-    return jsonify({"access_token": access_token, "user": user_form(user)})
+    refresh_token = create_refresh_token(identity=user.id)  
+    return jsonify({"access_token": access_token,         "refresh_token": refresh_token
+,"user": user_form(user)})
 
 
 # ------------------ Profile ------------------
@@ -263,7 +254,6 @@ def create_profile():
         return jsonify({"msg": "Profile already exists"}), 400
 
     data = request.get_json()
-    # extract fields...
     new_profile = Profile(
         first_name=data["first_name"],
         last_name=data["last_name"],
@@ -275,7 +265,6 @@ def create_profile():
     db.session.add(new_profile)
     db.session.commit()
 
-    # ✅ Return profile immediately
     return (
         jsonify(
             {
@@ -650,7 +639,6 @@ def update_product_by_admin(id):
     if description:
         product.description = description
 
-    # Handle checkbox value
     if is_active is not None:
         product.is_active = is_active.lower() in ['true', '1', 'yes', 'on']
     else:
@@ -690,13 +678,41 @@ def delete_product_by_admin(id):
     return jsonify({"msg": "Product deleted successfully"}), 200
 
 # ------------------ Product  ------------------
+
+@app.route("/product/men", methods=["GET"])
+def get_product_by_men():
+    gender = Gender.query.filter_by(name="Male").first()  
+    if not gender:
+        return jsonify({'product': []})  
+
+    products = Product.query.filter_by(gender_id=gender.id).order_by(Product.id.asc()).all()
+    product_list = [product_form(product) for product in products]
+    return jsonify({'product': product_list})
+
+@app.route("/product/women", methods=["GET"])
+def get_product_by_women():
+    gender = Gender.query.filter_by(name="Famale").first()  
+    if not gender:
+        return jsonify({'product': []})  
+
+    products = Product.query.filter_by(gender_id=gender.id).order_by(Product.id.asc()).all()
+    product_list = [product_form(product) for product in products]
+    return jsonify({'product': product_list})
+
+@app.route("/product/kids", methods=["GET"])
+def get_product_by_kids():
+    gender = Gender.query.filter_by(name="Kids").first()  
+    if not gender:
+        return jsonify({'product': []}) 
+
+    products = Product.query.filter_by(gender_id=gender.id).order_by(Product.id.asc()).all()
+    product_list = [product_form(product) for product in products]
+    return jsonify({'product': product_list})
 @app.route("/product", methods=["GET"])
 def get_product():
     products = Product.query.order_by(Product.id.asc()).all()
-    product_list = []
-    for product in products:
-        product_list.append(product_form(product))
-    return jsonify(product_list)
+    product_list = [product_form(product) for product in products]
+    return jsonify( product_list)
 
 
 @app.route("/product/<string:id>", methods=["GET"])
@@ -708,8 +724,12 @@ def get_by_id_product(id):
 
 
 # ------------------ WhishList  ------------------
-
-
+@app.route("/wishlist/count", methods=["GET"])
+@jwt_required()
+def get_wishlist_count():
+    user_id = get_jwt_identity()
+    count = WishList.query.filter_by(user_id=user_id).count()
+    return jsonify({"count": count})
 @app.route("/wishlist", methods=["GET"])
 @jwt_required()
 def get_wishlist():
@@ -717,10 +737,28 @@ def get_wishlist():
     wish_list = []
     wishlists = WishList.query.filter_by(user_id=user_id).all()
     for wish in wishlists:
-        wish_list.append(wishlist_form(wish))
+        wish_list.append(wishlist_form(wish))  
     return jsonify(wish_list)
 
+@app.route("/wishlist/myList/a", methods=["GET"])
+@jwt_required()
+def get_wishlist_my_a():
+    user_id = get_jwt_identity()
+    wishlist = WishList.query.filter_by(user_id=user_id).all()
 
+    result = []
+    for item in wishlist:
+        product = Product.query.get(item.product_id)
+        if product:
+            result.append({
+                "wishlist_id": item.id,
+                "product_id": product.id,
+                "name": product.name,
+                "price": product.price,
+                "img": product.img
+            })
+
+    return jsonify(result)
 @app.route("/wishlist/myList", methods=["GET"])
 @jwt_required()
 def get_wishlist_my():
@@ -729,99 +767,128 @@ def get_wishlist_my():
 
     result = []
     for item in wishlist:
-        if item.product:
-            result.append(
-                {
-                    "id": item.product.id,
-                    "name": item.product.name,
-                    "price": item.product.price,
-                    "img": item.product.img,
-                }
-            )
+        product = Product.query.get(item.product_id)
+        if product:
+            result.append({
+                "wishlist_id": item.id,
+                "product_id": product.id,
+                "name": product.name,
+                "price": product.price,
+                "img": product.img
+            })
 
     return jsonify(result)
 
 
-@app.route("/wishlist/<string:product_id>", methods=["POST"])
+@app.route("/wishlist/<string:id>", methods=["POST"])
 @jwt_required()
-def create_wishlist(product_id):
+def create_wishlist(id):
     current_user = get_jwt_identity()
-    product = Product.query.get(product_id)
+
+    product = Product.query.get(id)
     if not product:
         return jsonify({"msg": "Product not found"}), 404
+
     existing = WishList.query.filter_by(
-        user_id=current_user, product_id=product.id
+        user_id=current_user, product_id=id
     ).first()
     if existing:
         return jsonify({"msg": "Product already in wishlist"}), 400
-    new_wishlist = WishList(user_id=current_user, product_id=product.id)
+
+    new_wishlist = WishList(user_id=current_user, product_id=id)
     db.session.add(new_wishlist)
     db.session.commit()
-    return jsonify(new_wishlist.to_dict()), 201
 
+    return jsonify(wishlist_form(new_wishlist)), 201
 
-@app.route("/wishlist/<string:product_id>", methods=["DELETE"])
+@app.route("/wishlist/<string:id>", methods=["DELETE"])
 @jwt_required()
-def delete_wishlist(product_id):
+def delete_wishlist(id):
     current_user = get_jwt_identity()
+
     wishlist_item = WishList.query.filter_by(
-        user_id=current_user, product_id=product_id
+        user_id=current_user, product_id=id
     ).first()
+
     if not wishlist_item:
+        print(f"Wishlist item not found for user: {current_user}, product: {id}")
         return jsonify({"msg": "Product not in wishlist"}), 404
+
     db.session.delete(wishlist_item)
     db.session.commit()
+
     return jsonify({"msg": "Product removed from wishlist"}), 200
 
-
 # ------------------ addToCart  ------------------
-
-
 @app.route("/addToCart", methods=["GET"])
 @jwt_required()
 def get_add_to_cart():
     current_user = get_jwt_identity()
+    
     cart_items = (
         AddToCart.query.filter_by(user_id=current_user)
         .order_by(AddToCart.id.asc())
         .all()
     )
+    
     cart_list = []
     for cart_item in cart_items:
-        cart_list.append(cart_form(cart_item))
+        product = Product.query.get(cart_item.product_id)
+        if product:
+            cart_list.append({
+                "cart_id": cart_item.id,
+                "product_id": product.id,
+                "quantity": cart_item.quantity,
+                "product_name": product.name,
+                "product_img": product.img, 
+                "price": product.price,
+                "stock": product.stock,
+            })
+    
     return jsonify(cart_list), 200
 
 
 @app.route("/addToCart/<string:product_id>", methods=["POST"])
 @jwt_required()
 def create_add_to_cart(product_id):
-    current_user = get_jwt_identity()
-    user = User.query.get(current_user)
-    if user.role != "user":
-        return jsonify({"msg": "only user"})
+    try:
+        current_user = get_jwt_identity()
+        user = User.query.get(current_user)
+        print(f"user: {user}, role: {user.role if user else 'N/A'}")
+        if not user:
+            return jsonify({"msg": "User not found"}), 404
+        if user.role != "user":
+            return jsonify({"msg": "only user"}), 403
 
-    product = Product.query.get(product_id)
-    if not product:
-        return jsonify({"msg": "Product not found"}), 404
+        product = Product.query.get(product_id)
+        print(f"product: {product}")
+        if not product:
+            return jsonify({"msg": "Product not found"}), 404
 
-    if product.stock < 1:
-        return jsonify({"msg": "Product out of stock"}), 400
+        print(f"Product stock: {product.stock}")
+        if product.stock < 1:
+            return jsonify({"msg": "Product out of stock"}), 400
 
-    cart_item = AddToCart.query.filter_by(
-        user_id=user.id, product_id=product.id
-    ).first()
+        cart_item = AddToCart.query.filter_by(user_id=user.id, product_id=product.id).first()
+        print(f"Existing cart_item: {cart_item}")
 
-    if cart_item:
-        if cart_item.quantity < product.stock:
-            cart_item.quantity += 1
-            db.session.commit()
-            return jsonify(cart_item.to_dict()), 200
-        return jsonify({"msg": "No more stock available"}), 400
+        if cart_item:
+            if cart_item.quantity < product.stock:
+                cart_item.quantity += 1
+                db.session.commit()
+                return jsonify(cart_form(cart_item)), 200
+            return jsonify({"msg": "No more stock available"}), 400
 
-    new_item = AddToCart(user_id=user.id, product_id=product.id, quantity=1)
-    db.session.add(new_item)
-    db.session.commit()
-    return jsonify(new_item.to_dict()), 201
+        new_item = AddToCart(user_id=user.id, product_id=product.id, quantity=1)
+        db.session.add(new_item)
+        db.session.commit()
+        return jsonify(cart_form(new_item)), 201
+
+    except Exception as e:
+        print(f"Error in create_add_to_cart: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"msg": "Internal Server Error"}), 500
 
 
 @app.route("/addToCart/<string:product_id>", methods=["PUT"])
@@ -829,8 +896,10 @@ def create_add_to_cart(product_id):
 def edit_add_to_cart(product_id):
     current_user = get_jwt_identity()
     user = User.query.get(current_user)
+    if not user:
+        return jsonify({"msg": "User not found"}), 404
     if user.role != "user":
-        return jsonify({"msg": "only User"})
+        return jsonify({"msg": "only User"}), 403
     data = request.get_json()
     new_quantity = data.get("quantity")
 
@@ -852,7 +921,7 @@ def edit_add_to_cart(product_id):
 
     cart_item.quantity = new_quantity
     db.session.commit()
-    return jsonify(cart_item.to_dict()), 200
+    return jsonify(cart_form(cart_item)), 200
 
 
 @app.route("/addToCart/<string:product_id>", methods=["DELETE"])
@@ -860,8 +929,10 @@ def edit_add_to_cart(product_id):
 def delete_add_to_cart(product_id):
     current_user = get_jwt_identity()
     user = User.query.get(current_user)
+    if not user:
+        return jsonify({"msg": "User not found"}), 404
     if user.role != "user":
-        return jsonify({"msg": "only user"})
+        return jsonify({"msg": "only user"}), 403
 
     cart_item = AddToCart.query.filter_by(
         user_id=user.id, product_id=product_id
@@ -873,13 +944,12 @@ def delete_add_to_cart(product_id):
     db.session.commit()
     return jsonify({"msg": "Product removed from cart"}), 200
 
-
-# ------------------ Checkout ------------------
 @app.route("/checkout", methods=["POST"])
 @jwt_required()
 def checkout():
     current_user = get_jwt_identity()
     data = request.get_json()
+
     cart_items = AddToCart.query.filter_by(user_id=current_user).all()
     if not cart_items:
         return jsonify({"msg": "Cart is empty"}), 400
@@ -888,17 +958,17 @@ def checkout():
         user_id=current_user,
         first_name=data.get("first_name"),
         last_name=data.get("last_name"),
-        city_id=data.get("city_id"),
+        city_id=data.get("city_id", 1), 
         zip_code=data.get("zip_code"),
         country=data.get("country"),
         address=data.get("address"),
     )
     db.session.add(checkout)
-    db.session.flush()  # flush to get checkout.id
-
+    db.session.flush()  
     for item in cart_items:
         if item.quantity > item.product.stock:
             return jsonify({"msg": f"Not enough stock for {item.product.name}"}), 400
+
         order_item = OrderItem(
             checkout_id=checkout.id,
             product_id=item.product_id,
@@ -907,52 +977,67 @@ def checkout():
         )
         db.session.add(order_item)
         item.product.stock -= item.quantity
-        db.session.delete(item)
+        db.session.delete(item) 
     db.session.commit()
 
-    return (
-        jsonify(
-            {
-                "checkout_id": checkout.id,
-                "total_amount": sum(
-                    item.quantity * item.product.price for item in cart_items
-                ),
-            }
-        ),
-        201,
-    )
+    total_amount = sum(item.quantity * item.product.price for item in cart_items)
+    return jsonify({"checkout_id": checkout.id, "total_amount": total_amount}), 201
 
-
-# ------------------ Create PaymentIntent ------------------
 @app.route("/create-payment-intent", methods=["POST"])
 @jwt_required()
 def create_payment_intent():
     data = request.get_json()
+    print("Received data:", data)
+    print("Request headers:", request.headers)
+
+    if not data:
+        print("No JSON payload")
+        return jsonify({"msg": "Request payload must be JSON"}), 400
+
     amount = data.get("amount")
     currency = data.get("currency", "eur")
+    print(f"Amount: {amount}, Currency: {currency}")
 
-    if not amount:
+    if amount is None:
+        print("Amount missing in payload")
         return jsonify({"msg": "Amount is required"}), 400
 
     try:
+        amount = int(amount)
+        if amount <= 0:
+            print("Amount must be > 0")
+            return jsonify({"msg": "Amount must be greater than zero"}), 400
+    except Exception as e:
+        print(f"Amount parsing error: {e}")
+        return jsonify({"msg": "Amount must be a valid integer"}), 400
+
+    try:
+        print(f"Calling Stripe PaymentIntent.create with amount={amount} currency={currency}")
         intent = stripe.PaymentIntent.create(
-            amount=int(amount),  # must be integer cents, e.g. 1000 for €10.00
+            amount=amount,
             currency=currency,
             automatic_payment_methods={"enabled": True},
         )
-        return jsonify(
-            {"client_secret": intent.client_secret, "payment_intent_id": intent.id}
-        )
+        print("📤 Sending client_secret to frontend:", intent.client_secret)
+        return jsonify({
+    "client_secret": intent.client_secret,
+    "payment_intent_id": intent.id
+}), 200    
     except Exception as e:
+        print(f"Stripe error: {e}")
         return jsonify({"error": str(e)}), 400
 
 
-# ------------------ Record Payment ------------------
 @app.route("/payment", methods=["POST"])
 @jwt_required()
 def create_payment():
     current_user = get_jwt_identity()
     data = request.get_json()
+
+    print(f"Raw request data: {data}")  
+
+    if not data:
+        return jsonify({"msg": "Request payload must be JSON"}), 400
 
     payment_intent_id = data.get("payment_intent_id")
     checkout_id = data.get("checkout_id")
@@ -962,37 +1047,40 @@ def create_payment():
 
     try:
         intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+    except Exception as e:
+        print(f"Stripe retrieve error: {e}")
+        return jsonify({"error": "Invalid payment_intent_id or Stripe API error"}), 400
 
-        if intent.status != "succeeded":
-            return jsonify({"msg": "Payment not completed"}), 400
+    if intent.status != "succeeded":
+        return jsonify({"msg": "Payment not completed"}), 400
 
-        payment = Payment(
+    checkout = CheckOut.query.get(checkout_id)
+    if not checkout:
+        return jsonify({"msg": "Checkout ID not found"}), 400
+
+    existing_payment = Payment.query.filter_by(stripe_payment_intent_id=payment_intent_id).first()
+    if existing_payment:
+        return jsonify({"msg": "Payment already recorded"}), 400
+
+    try:
+        new_payment = Payment(
             user_id=current_user,
             checkout_id=checkout_id,
             stripe_payment_intent_id=payment_intent_id,
-            amount=intent.amount_received
-            / 100,  # Stripe amount in cents, convert to euros
+            amount=int(intent.amount_received),  
             currency=intent.currency,
             status=intent.status,
-            payment_method=intent.payment_method,
+            payment_method=intent.payment_method_types[0] if intent.payment_method_types else None,
         )
-        db.session.add(payment)
-
-        checkout = CheckOut.query.get(checkout_id)
-        if checkout:
-            checkout.status = "completed"
-
+        db.session.add(new_payment)
         db.session.commit()
-
-        return jsonify({"msg": "Payment recorded successfully"}), 201
-
     except Exception as e:
-        return jsonify({"error": str(e)}), 400
+        print(f"DB error saving payment: {e}")
+        db.session.rollback()
+        return jsonify({"msg": "Failed to save payment"}), 500
 
+    return jsonify({"msg": "Payment recorded successfully", "payment": payment_form(new_payment)}), 200
 
-# ---------------------------------------------
-# SAVE PAYMENT METHOD
-# ---------------------------------------------
 @app.route("/payment-method", methods=["POST"])
 @jwt_required()
 def save_payment_method():
@@ -1020,9 +1108,6 @@ def save_payment_method():
     return jsonify(payment_method_form(method)), 201
 
 
-# ---------------------------------------------
-# REFUND
-# ---------------------------------------------
 @app.route("/refund", methods=["POST"])
 @jwt_required()
 def create_refund():
@@ -1046,15 +1131,12 @@ def create_refund():
     return jsonify(refund_form(refund)), 201
 
 
-# ---------------------------------------------
-# STRIPE EVENT LOGGING
-# ---------------------------------------------
 @app.route("/stripe/webhook", methods=["POST"])
 def stripe_webhook():
     payload = request.data.decode("utf-8")
     try:
         event = json.loads(payload)
-    except:
+    except Exception:
         return jsonify({"msg": "Invalid payload"}), 400
 
     stripe_event = StripeEvent(event_id=event.get("id", "unknown"), payload=payload)

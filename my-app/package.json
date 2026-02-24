@@ -11,10 +11,16 @@
   },
   "dependencies": {
     "@react-oauth/google": "^0.12.2",
+    "@stripe/react-stripe-js": "^5.4.1",
+    "@stripe/stripe-js": "^8.5.3",
     "axios": "^1.13.2",
+    "bootstrap": "^5.3.8",
+    "google-one-tap": "^1.0.6",
+    "material-design-iconic-font": "^2.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.9.6"
+    "react-router-dom": "^7.9.6",
+    "swiper": "^12.1.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

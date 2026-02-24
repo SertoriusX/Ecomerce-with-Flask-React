@@ -215,7 +215,7 @@ def product_form(product):
         "stock": product.stock,
         "gender_id": product.gender_id,
         "category_id": product.category_id,
-         "size_id": product.size_id,
+        "size_id": product.size_id,
         "color_id": product.color_id,
         "category_name": product.category.name if product.category else None,
         "gender_name": product.gender.name if product.gender else None,
@@ -224,9 +224,9 @@ def product_form(product):
         "description": product.description,
         "stars": product.stars,
         "is_active": product.is_active,
-        "created_at": product.created_at.isoformat() if product.created_at else None
+        "created_at": product.created_at.isoformat() if product.created_at else None,
+        "img": product.img  
     }
-
 # ------------------ WishList ------------------
 class WishList(db.Model):
     __tablename__ = "wishlist"
@@ -320,7 +320,7 @@ class OrderItem(db.Model):
     checkout_id = db.Column(db.String(32), db.ForeignKey('checkout.id'))
     product_id = db.Column(db.String(32), db.ForeignKey('product.id'))
     quantity = db.Column(db.Integer, default=1)
-    price = db.Column(db.Float, nullable=False)
+    price = db.Column(db.Float, nullable=False)  # Price per unit, float is okay here
 
     def __init__(self, checkout_id, product_id, quantity, price):
         self.checkout_id = checkout_id
@@ -337,20 +337,24 @@ def order_item_form(order_item):
         "price": order_item.price,
     }
 
-
 # ------------------ Payment ------------------
 class Payment(db.Model):
     id = db.Column(db.String(32), primary_key=True, default=get_uuid)
     user_id = db.Column(db.String(32), db.ForeignKey('user.id'))
     checkout_id = db.Column(db.String(32), db.ForeignKey('checkout.id'))
     stripe_payment_intent_id = db.Column(db.String(100), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    currency = db.Column(db.String(10), default='euro')
-    status = db.Column(db.String(32), default='pending')  # succeeded, failed
+    
+    # Store amount in **cents as integer** for Stripe compatibility
+    amount = db.Column(db.Integer, nullable=False)
+    
+    # Use 3-letter ISO currency code (lowercase)
+    currency = db.Column(db.String(10), default='eur')
+    
+    status = db.Column(db.String(32), default='pending')  # succeeded, failed, etc.
     payment_method = db.Column(db.String(32))  # e.g., card
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    def __init__(self, user_id, checkout_id, stripe_payment_intent_id, amount, currency='euro', status='pending', payment_method=None):
+    def __init__(self, user_id, checkout_id, stripe_payment_intent_id, amount, currency='eur', status='pending', payment_method=None):
         self.user_id = user_id
         self.checkout_id = checkout_id
         self.stripe_payment_intent_id = stripe_payment_intent_id
@@ -371,7 +375,6 @@ def payment_form(payment):
         "payment_method": payment.payment_method,
         "created_at": payment.created_at.isoformat() if payment.created_at else None
     }
-
 
 # ------------------ PaymentMethod ------------------
 class PaymentMethod(db.Model):
@@ -407,13 +410,15 @@ def payment_method_form(payment_method):
         "created_at": payment_method.created_at.isoformat() if payment_method.created_at else None
     }
 
-
 # ------------------ Refund ------------------
 class Refund(db.Model):
     id = db.Column(db.String(32), primary_key=True, default=get_uuid)
     payment_id = db.Column(db.String(32), db.ForeignKey('payment.id'))
     stripe_refund_id = db.Column(db.String(100), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
+    
+    # Also store amount in **cents as integer**
+    amount = db.Column(db.Integer, nullable=False)
+    
     reason = db.Column(db.String(255))
     status = db.Column(db.String(32), default='pending')  # succeeded, failed
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -435,7 +440,6 @@ def refund_form(refund):
         "status": refund.status,
         "created_at": refund.created_at.isoformat() if refund.created_at else None
     }
-
 
 # ------------------ StripeEvent ------------------
 class StripeEvent(db.Model):

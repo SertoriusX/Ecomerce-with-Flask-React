@@ -40,7 +40,7 @@ const CustomersCreateProductHook = (url) => {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => {
-        setProduct(res.data.product); // ← FIXED
+        setProduct(res.data.product);
       })
       .catch((err) => console.error(err));
   }, [token, url]);
@@ -76,7 +76,7 @@ const CustomersCreateProductHook = (url) => {
         stars: 0,
       });
 
-      setProduct((prev) => [...prev, res.data.product]); // ← FIXED
+      setProduct((prev) => [...prev, res.data.product]);
 
       setMsg("You created this product successfully!");
     } catch (err) {

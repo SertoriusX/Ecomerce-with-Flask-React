@@ -21,7 +21,7 @@ const CustomerDeleteHook = (url,setProduct) => {
       });
       setSuccessMsg("Product deleted successfully.");
       setLoading(false);
-      setProduct(res.data)
+      setProduct((prev) => prev.filter((item) => item.id !== id));
       return res.data;
     } catch (err) {
       setError(err.response?.data?.msg || "Error deleting product");

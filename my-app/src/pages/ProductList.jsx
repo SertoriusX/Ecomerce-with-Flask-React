@@ -4,7 +4,7 @@ import ProductHook from '../hook/ProductHook'
 import BaseUrl from '../api/BaseUrl'
 
 export default function ProductList() {
-    const[data]=ProductHook(BaseUrl)
+    const[data]=ProductHook(`${BaseUrl}/product`)
   return (
     <div>
         <ProductCard data={data}/>
