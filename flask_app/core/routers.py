@@ -42,9 +42,9 @@ import json
 from werkzeug.utils import secure_filename
 import stripe
 
-stripe.api_key = "sk_test_51OYG51Kj5zWaz2WJlvffvMYWtUSxBlKfb89BpKhjs3GaXOZVg8en1SRrBISDyXpgsCd3qxuZHl2ECZzjFdvK9qyG00AGfGT6hc"
+stripe.api_key = ""
 GOOGLE_CLIENT_ID = (
-    "523156746392-7uj411co447enaikhc1lp82o762oa6cb.apps.googleusercontent.com"
+    ""
 )
 
 @app.route('/uploads/<filename>')
