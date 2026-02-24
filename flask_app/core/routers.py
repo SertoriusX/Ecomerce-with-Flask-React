@@ -43,7 +43,8 @@ from werkzeug.utils import secure_filename
 import stripe
 
 
-stripe.api_key = os.environ.get("API_KEY")
+
+stripe.api_key = os.environ.get("API_KEY")  # ✅ correct
 GOOGLE_CLIENT_ID = (
     f"{os.environ.get("GOOGLE_KEY")}"
 )
