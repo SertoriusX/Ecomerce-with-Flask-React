@@ -42,9 +42,9 @@ import json
 from werkzeug.utils import secure_filename
 import stripe
 
-stripe.api_key = ""
+stripe.api_key = "sk_test_51OYG51Kj5zWaz2WJlvffvMYWtUSxBlKfb89BpKhjs3GaXOZVg8en1SRrBISDyXpgsCd3qxuZHl2ECZzjFdvK9qyG00AGfGT6hc"
 GOOGLE_CLIENT_ID = (
-    ""
+    "523156746392-7uj411co447enaikhc1lp82o762oa6cb.apps.googleusercontent.com"
 )
 
 @app.route('/uploads/<filename>')
@@ -1028,6 +1028,58 @@ def create_payment_intent():
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/payment", methods=["POST"])
+@jwt_required()
+def create_payment():
+    current_user = get_jwt_identity()
+    data = request.get_json()
+
+    print(f"Raw request data: {data}")  
+
+    if not data:
+        return jsonify({"msg": "Request payload must be JSON"}), 400
+
+    payment_intent_id = data.get("payment_intent_id")
+    checkout_id = data.get("checkout_id")
+
+    if not payment_intent_id or not checkout_id:
+        return jsonify({"msg": "Missing payment_intent_id or checkout_id"}), 400
+
+    try:
+        intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+    except Exception as e:
+        print(f"Stripe retrieve error: {e}")
+        return jsonify({"error": "Invalid payment_intent_id or Stripe API error"}), 400
+
+    if intent.status != "succeeded":
+        return jsonify({"msg": "Payment not completed"}), 400
+
+    checkout = CheckOut.query.get(checkout_id)
+    if not checkout:
+        return jsonify({"msg": "Checkout ID not found"}), 400
+
+    existing_payment = Payment.query.filter_by(stripe_payment_intent_id=payment_intent_id).first()
+    if existing_payment:
+        return jsonify({"msg": "Payment already recorded"}), 400
+
+    try:
+        new_payment = Payment(
+            user_id=current_user,
+            checkout_id=checkout_id,
+            stripe_payment_intent_id=payment_intent_id,
+            amount=int(intent.amount_received),  
+            currency=intent.currency,
+            status=intent.status,
+            payment_method=intent.payment_method_types[0] if intent.payment_method_types else None,
+        )
+        db.session.add(new_payment)
+        db.session.commit()
+    except Exception as e:
+        print(f"DB error saving payment: {e}")
+        db.session.rollback()
+        return jsonify({"msg": "Failed to save payment"}), 500
+
+    return jsonify({"msg": "Payment recorded successfully", "payment": payment_form(new_payment)}), 200
 
 @app.route("/payment-method", methods=["POST"])
 @jwt_required()
