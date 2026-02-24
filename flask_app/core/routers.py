@@ -41,6 +41,12 @@ import os
 import json
 from werkzeug.utils import secure_filename
 import stripe
+from dotenv import load_dotenv
+
+
+
+
+load_dotenv()
 
 
 
